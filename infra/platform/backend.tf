@@ -1,0 +1,23 @@
+terraform {
+  required_providers {
+    azurerm = {
+      source  = "hashicorp/azurerm"
+      version = "~> 5.14.0"
+    }
+  }
+
+  backend "azurerm" {
+    resource_group_name  = "rg-cyber-newsletter-tfstate"
+    storage_account_name = "stcybernltfstatekrsa"
+    container_name       = "tfstate"
+    key                  = "development.tfstate"
+    use_azuread_auth     = true
+
+  }
+
+}
+provider "azurerm" {
+  features {}
+  subscription_id = var.subscription_id
+}
+
