@@ -7,6 +7,7 @@
 | [ADR-001](#adr-001-testy-integracyjne-na-osobnej-bazie) | Testy integracyjne na osobnej bazie | zaakceptowana | 2026-10-19 |
 | [ADR-002](#adr-002-własny-job-zbiorczy-w-ci-zamiast-zewnętrznej-akcji) | Własny job zbiorczy w CI zamiast zewnętrznej akcji | zaakceptowana | 2026-11-04 |
 | [ADR-003](#adr-003-ruleset-na-main) | Ruleset na `main` | zaakceptowana | 2026-11-06 |
+| [ADR-004](#adr-004-terraform-state--bootstrap-z-lokalnym-stanem-remote-state-w-platform) | Terraform state — bootstrap z lokalnym stanem, remote state w platform | zaakceptowana | 2026-11-14 |
 
 ## ADR-001: Testy integracyjne na osobnej bazie
 
@@ -96,3 +97,33 @@ Ruleset na `main` wymaga:
 
 - *Praca bezpośrednio na `main` bez ochrony* — brak gwarancji, że zmiany przeszły testy.
 - *Wymaganie w rulesecie każdego joba osobno* — patrz ADR-002.
+
+## ADR-004: Terraform state — bootstrap z lokalnym stanem, remote state w platform
+
+- **Status:** zaakceptowana
+- **Data:** 2026-11-14 (commit: `<HASH>`)
+
+### Kontekst
+
+Infrastruktura Azure jest podzielona na dwa niezależne root moduły: `infra/bootstrap` (resource group, Storage Account i kontener na stan) oraz `infra/platform` (ACR, AKS itd.). Zdalny stan ma leżeć w Azure Storage Account, ale to konto musi najpierw ktoś utworzyć. Powstaje problem jajka i kury: do utworzenia konta potrzebny jest stan, a stan ma leżeć w tym koncie.
+
+### Decyzja
+
+- `infra/bootstrap` używa lokalnego backendu (plik `terraform.tfstate`, niewersjonowany w gicie dzięki regule `*.tfstate` w `.gitignore`). To przerywa pętlę.
+- `infra/platform` używa zdalnego backendu `azurerm` wskazującego na konto utworzone przez bootstrap, z uwierzytelnianiem przez Entra ID (rola `Storage Blob Data Contributor`), bez kluczy dostępu do konta (`shared_access_key_enabled = false`).
+- Blok `backend` nie przyjmuje zmiennych, więc nazwy zasobów backendu są podane wprost w `platform`.
+- Stan bootstrap świadomie nie jest migrowany do remote. Bootstrap jest punktem startowym, który da się uruchomić na pustej subskrypcji.
+- Storage Account: brak publicznego dostępu do blobów, wymuszony TLS, wersjonowanie blobów i soft delete. Na resource group blokada `CanNotDelete`.
+- `terraform destroy` wolno uruchamiać tylko w `platform`, nigdy w `bootstrap` (skasowałby konto trzymające stan `platform`).
+- Tożsamości: lokalnie `az login`; w CI workload identity federation (OIDC), opisana w osobnym wpisie.
+
+### Konsekwencje
+
+- Lokalny plik stanu bootstrap nie jest w repozytorium i nie ma kopii zapasowej. Jego utrata nie usuwa zasobów w Azure, ale Terraform przestaje o nich „pamiętać"; odzyskanie wymaga `terraform import` albo odbudowy (przy kilku zasobach koszt niewielki). Ryzyko świadomie zaakceptowane.
+- Osoba odtwarzająca infrastrukturę zaczyna od bootstrap i dostaje własne zasoby; nazwa Storage Account jest globalnie unikalna, więc sufiks musi być zmienną do podmiany.
+- Dostęp do stanu wymaga roli RBAC na koncie; samo `Owner`/`Contributor` na subskrypcji nie wystarcza.
+- Blokada `CanNotDelete` utrudnia też zamierzone usunięcie bootstrap: najpierw trzeba zdjąć lock ręcznie.
+
+**Odrzucone alternatywy:**
+
+- *Migracja stanu bootstrap do remote (`init -migrate-state`)* — dałaby wersjonowanie stanu, ale bootstrap zacząłby zależeć od zasobów, które sam tworzy, i nie dałoby się go uruchomić na pustej subskrypcji.
