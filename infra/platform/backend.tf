@@ -4,6 +4,10 @@ terraform {
       source  = "hashicorp/azurerm"
       version = "~> 5.14.0"
     }
+    azapi = {
+      source  = "Azure/azapi"
+      version = "~> 2.13.0"
+    }
   }
 
   backend "azurerm" {
@@ -20,4 +24,6 @@ provider "azurerm" {
   features {}
   subscription_id = var.subscription_id
 }
+
+provider "azapi" {}
 
