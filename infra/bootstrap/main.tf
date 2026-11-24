@@ -55,3 +55,18 @@ resource "azurerm_management_lock" "tfstate_rg" {
     azurerm_role_assignment.tfstate_blob_contributor,
   ]
 }
+
+resource "azurerm_user_assigned_identity" "acr_identity" {
+  location            = azurerm_resource_group.tfstate.location
+  name                = "acr-cyber-newsletter-dev-identity"
+  resource_group_name = azurerm_resource_group.tfstate.name
+}
+
+
+resource "azurerm_federated_identity_credential" "github_actions_to_acr_identity" {
+  name                      = "github-actions-to-acr-identity"
+  audience                  = ["api://AzureADTokenExchange"]
+  issuer                    = "https://token.actions.githubusercontent.com"
+  user_assigned_identity_id = azurerm_user_assigned_identity.acr_identity.id
+  subject                   = "repo:krystiansa/Cyber-Newsletter:ref:refs/heads/main"
+}
