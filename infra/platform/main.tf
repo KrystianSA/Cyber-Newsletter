@@ -1,5 +1,10 @@
 data "azurerm_client_config" "current" {}
 
+data "azurerm_user_assigned_identity" "acr_identity" {
+  name                = "acr-cyber-newsletter-dev-identity"
+  resource_group_name = "rg-cyber-newsletter-dev"
+}
+
 resource "azurerm_resource_group" "dev" {
   name     = "rg-cyber-newsletter-dev"
   location = var.location
@@ -75,3 +80,11 @@ resource "azurerm_role_assignment" "aks_cluster_admin" {
   role_definition_name = "Azure Kubernetes Service RBAC Cluster Admin"
   principal_id         = data.azurerm_client_config.current.object_id
 }
+
+resource "azurerm_role_assignment" "acr_push" {
+  principal_id         = data.azurerm_user_assigned_identity.acr_identity.principal_id
+  role_definition_name = "AcrPush"
+  scope                = azapi_resource.container_registry.id
+}
+
+# Podsumowując: build → Trivy → (opcjonalnie smoke) → push, bez ponownych testów. Pamiętaj, że tę decyzję warto zapisać w ADR razem z założeniem, że aktualność gałęzi jest wymuszona, bo to ono uzasadnia brak testów na main.
