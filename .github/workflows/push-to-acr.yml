@@ -1,0 +1,74 @@
+name: push-to-acr
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:   
+    deploy-frontend:
+        name: Build frontend
+        runs-on: ubuntu-22.04
+        environment: dev
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v7.0.1
+
+            - name: Build frontend Docker image
+              run: docker build -f frontend/Dockerfile -t cyber-newsletter-frontend:ci .
+
+            - name: Smoke test frontend Docker image
+              run: |
+                docker run -d --name frontend-smoke -p 5137:8080 cyber-newsletter-frontend:ci
+                trap 'docker rm -f frontend-smoke' EXIT
+                if ! curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://localhost:5137/ > /dev/null; then
+                  echo "Smoke test failed: Frontend is not responding"
+                  docker logs frontend-smoke
+                  echo "end logs of frontend-smoke container"
+                  exit 1
+                fi
+
+            - name: Sign in to Azure with OIDC
+              uses: azure/login@v3 
+              with:
+                client-id: ${{ secrets.AZURE_CLIENT_ID }}
+                tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+                subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+            - name : Set up Azure CLI
+              uses: azure/CLI@v2
+              with:
+                azcliversion: 2.49.0
+                inlineScript: |
+                   az account show
+
+            - name: Push frontend Docker image to Azure Container Registry
+              env:
+                ACR_NAME: ${{ vars.ACR_NAME }}
+                ACR_LOGIN_SERVER: ${{ vars.ACR_LOGIN_SERVER }}
+                REPOSITORY: cyber-newsletter
+                LOCAL_IMAGE: cyber-newsletter-frontend:ci
+              run: |
+               set -euo pipefail
+
+                az acr login --name "$ACR_NAME"
+
+                image="$ACR_LOGIN_SERVER/$REPOSITORY:$GITHUB_SHA"
+                docker tag "$LOCAL_IMAGE" "$image"
+                docker push "$image"
+
+                printf 'Published %s\n' "$image"
+
+    # build-backend:
+    #     name: Build backend
+    #     runs-on: ubuntu-24.04
+    #     steps:
+    #         - uses: actions/checkout@v7.0.1
+    #         - run: docker build -f backend/Dockerfile -t cyber-newsletter-backend:ci .
+
+
+        
