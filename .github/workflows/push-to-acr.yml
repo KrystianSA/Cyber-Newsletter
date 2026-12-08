@@ -41,13 +41,6 @@ jobs:
                 tenant-id: ${{ secrets.AZURE_TENANT_ID }}
                 subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-            - name : Set up Azure CLI
-              uses: azure/CLI@v2
-              with:
-                azcliversion: 2.49.0
-                inlineScript: |
-                   az account show
-
             - name: Push frontend Docker image to Azure Container Registry
               id: push 
               env:
@@ -58,7 +51,7 @@ jobs:
               run: |
                set -euo pipefail
 
-                az acr login --name "$ACR_NAME"
+                az acr login --name "$ACR_NAME" --expose-token
 
                 image="$ACR_LOGIN_SERVER/$REPOSITORY:$GITHUB_SHA"
 
