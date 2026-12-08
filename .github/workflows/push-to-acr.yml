@@ -27,7 +27,7 @@ jobs:
               run: |
                 docker run -d --name frontend-smoke -p 5137:8080 cyber-newsletter-frontend:ci
                 trap 'docker rm -f frontend-smoke' EXIT
-                if ! curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://localhost:5137/ > /dev/null; then
+                if ! curl -fsS --retry 10 --retry-all-errors --retry-delay 2 http://localhost:5137/ > /dev/null; then
                   echo "Smoke test failed: Frontend is not responding"
                   docker logs frontend-smoke
                   echo "end logs of frontend-smoke container"
