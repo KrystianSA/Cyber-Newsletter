@@ -45,6 +45,14 @@ jobs:
               run: |
                 set -euo pipefail
                 
+                echo "az account info"
+                az account show | grep "id"
+                echo "az account info end"
+
+                echo "acr details"
+                az acr show -n acrcybernewsletterdev --query loginServer
+                echo "acr details end"
+                
                 echo "testing connection to ACR"
                 az acr check-health -n acrcybernewsletterdev --yes
                 echo "end testing connection to ACR"
