@@ -41,6 +41,14 @@ jobs:
                 tenant-id: ${{ secrets.AZURE_TENANT_ID }}
                 subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
+            - name: testing connection to ACR
+              run: |
+                set -euo pipefail
+                
+                echo "testing connection to ACR"
+                az acr check-health -n acrcybernewsletterdev --yes
+                echo "end testing connection to ACR"
+              
             - name: Push frontend Docker image to Azure Container Registry
               id: push 
               env:
