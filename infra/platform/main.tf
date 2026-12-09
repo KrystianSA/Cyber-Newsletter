@@ -86,3 +86,9 @@ resource "azurerm_role_assignment" "acr_push" {
   role_definition_name = "AcrPush"
   scope                = azapi_resource.container_registry.id
 }
+
+resource "azurerm_role_assignment" "acr_reader" {
+  principal_id         = data.azurerm_user_assigned_identity.acr_identity.principal_id
+  role_definition_name = "Reader"
+  scope                = azapi_resource.container_registry.id
+}
