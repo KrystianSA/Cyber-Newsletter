@@ -68,5 +68,5 @@ resource "azurerm_federated_identity_credential" "github_actions_to_acr_identity
   audience                  = ["api://AzureADTokenExchange"]
   issuer                    = "https://token.actions.githubusercontent.com"
   user_assigned_identity_id = azurerm_user_assigned_identity.acr_identity.id
-  subject                   = "repo:krystiansa/Cyber-Newsletter:ref:refs/heads/main"
+  subject                   = "repo:krystiansa@122701689/Cyber-Newsletter@1386232064:environment:dev"
 }
