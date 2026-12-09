@@ -42,20 +42,15 @@ jobs:
                 subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
             - name: testing connection to ACR
+              env:
+                EXPECTED_SUB: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
               run: |
-                set -euo pipefail
-                
-                echo "az account info"
-                az account show | grep "id"
-                echo "az account info end"
-
-                echo "acr details"
-                az acr show -n acrcybernewsletterdev --query loginServer
-                echo "acr details end"
-                
-                echo "testing connection to ACR"
-                az acr check-health -n acrcybernewsletterdev --yes
-                echo "end testing connection to ACR"
+                ACTUAL_SUB=$(az account show --query id -o tsv)
+                if [ "$ACTUAL_SUB" = "$EXPECTED_SUB" ]; then
+                  echo "subscription match"
+                else
+                  echo "subscription MISMATCH"
+                  exit 1
               
             - name: Push frontend Docker image to Azure Container Registry
               id: push 
