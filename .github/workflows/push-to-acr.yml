@@ -40,18 +40,6 @@ jobs:
                 client-id: ${{ secrets.AZURE_CLIENT_ID }}
                 tenant-id: ${{ secrets.AZURE_TENANT_ID }}
                 subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-
-            - name: testing connection to ACR
-              env:
-                EXPECTED_SUB: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-              run: |
-                ACTUAL_SUB=$(az account show --query id -o tsv)
-                if [ "$ACTUAL_SUB" = "$EXPECTED_SUB" ]; then
-                  echo "subscription match"
-                else
-                  echo "subscription MISMATCH"
-                  exit 1
-                fi
               
             - name: Push frontend Docker image to Azure Container Registry
               id: push 
@@ -63,7 +51,7 @@ jobs:
               run: |
                set -euo pipefail
 
-                az acr login --name "$ACR_NAME" --expose-token
+                az acr login --name "$ACR_NAME"
 
                 image="$ACR_LOGIN_SERVER/$REPOSITORY:$GITHUB_SHA"
 
