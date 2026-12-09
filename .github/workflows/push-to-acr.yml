@@ -51,6 +51,7 @@ jobs:
                 else
                   echo "subscription MISMATCH"
                   exit 1
+                fi
               
             - name: Push frontend Docker image to Azure Container Registry
               id: push 
