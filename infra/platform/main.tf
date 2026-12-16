@@ -55,7 +55,7 @@ resource "azurerm_kubernetes_cluster" "aks_cluster" {
 
   default_node_pool {
     name       = "system"
-    node_count = 2
+    node_count = 1
     vm_size    = "Standard_FX2ms_v2"
   }
 
