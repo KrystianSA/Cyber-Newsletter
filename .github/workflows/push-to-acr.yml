@@ -63,7 +63,24 @@ jobs:
 
                 digest=$(docker inspect --format='{{index .RepoDigests 0}}' "$image" | cut -d'@' -f2)
 
+                echo "image_ref=$ACR_LOGIN_SERVER/$REPOSITORY@$digest" >> "$GITHUB_OUTPUT"
+
                 printf 'Published %s\n' "$image"
+
+            - name : Deploy frontend with Helm
+              env:
+                IMAGE_REF: ${{ steps.push.outputs.image_ref }}
+                ResourceGroup: ${{ vars.ACR_RESOURCE_GROUP }}
+                ClusterName: ${{ vars.AKS_CLUSTER_NAME }}
+              run: |
+                az aks get-credentials --resource-group $ResourceGroup --name $ClusterName
+
+                kubelogin convert-kubeconfig -l azurecli
+
+                helm upgrade --install frontend ./charts/frontend \
+                  --set-string image=$IMAGE_REF \
+                  --wait 
+                  
 
     # build-backend:
     #     name: Build backend
