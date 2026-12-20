@@ -75,8 +75,10 @@ jobs:
               run: |
                 az aks get-credentials --resource-group $ResourceGroup --name $ClusterName
 
-                kubelogin convert-kubeconfig -l azurecli
+                az aks install-cli
 
+                kubelogin convert-kubeconfig -l azurecli
+                
                 helm upgrade --install frontend ./charts/frontend \
                   --set-string image=$IMAGE_REF \
                   --wait 
