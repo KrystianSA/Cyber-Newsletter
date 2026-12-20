@@ -55,7 +55,7 @@ resource "azurerm_kubernetes_cluster" "aks_cluster" {
 
   default_node_pool {
     name       = "system"
-    node_count = 2
+    node_count = 1
     vm_size    = "Standard_FX2ms_v2"
   }
 
@@ -84,5 +84,11 @@ resource "azurerm_role_assignment" "aks_cluster_admin" {
 resource "azurerm_role_assignment" "acr_push" {
   principal_id         = data.azurerm_user_assigned_identity.acr_identity.principal_id
   role_definition_name = "AcrPush"
+  scope                = azapi_resource.container_registry.id
+}
+
+resource "azurerm_role_assignment" "acr_reader" {
+  principal_id         = data.azurerm_user_assigned_identity.acr_identity.principal_id
+  role_definition_name = "Reader"
   scope                = azapi_resource.container_registry.id
 }
