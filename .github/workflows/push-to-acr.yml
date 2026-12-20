@@ -73,14 +73,15 @@ jobs:
                 ResourceGroup: ${{ vars.ACR_RESOURCE_GROUP }}
                 ClusterName: ${{ vars.AKS_CLUSTER_NAME }}
               run: |
+                az aks install-cli
+                
                 az aks get-credentials --resource-group $ResourceGroup --name $ClusterName
 
-                az aks install-cli
-
                 kubelogin convert-kubeconfig -l azurecli
-                
+
                 helm upgrade --install frontend ./charts/frontend \
                   --set-string image=$IMAGE_REF \
+                  --namespace cyber-newsletter \
                   --wait 
                   
 
