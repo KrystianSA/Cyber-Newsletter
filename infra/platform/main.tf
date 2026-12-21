@@ -81,6 +81,18 @@ resource "azurerm_role_assignment" "aks_cluster_admin" {
   principal_id         = data.azurerm_client_config.current.object_id
 }
 
+resource "azurerm_role_assignment" "aks_cluster_writer" {
+  scope                = azurerm_kubernetes_cluster.aks_cluster.id
+  role_definition_name = "Azure Kubernetes Service RBAC Writer"
+  principal_id         = data.azurerm_user_assigned_identity.acr_identity.principal_id
+}
+
+resource "azurerm_role_assignment" "aks_cluster_user" {
+  scope                = azurerm_kubernetes_cluster.aks_cluster.id
+  role_definition_name = "Azure Kubernetes Service Cluster User Role"
+  principal_id         = data.azurerm_user_assigned_identity.acr_identity.principal_id
+}
+
 resource "azurerm_role_assignment" "acr_push" {
   principal_id         = data.azurerm_user_assigned_identity.acr_identity.principal_id
   role_definition_name = "AcrPush"
