@@ -27,3 +27,12 @@ provider "azurerm" {
 
 provider "azapi" {}
 
+provider "kubernetes" {
+  config_path = "~/.kube/config"
+}
+
+resource "kubernetes_namespace_v1" "cyber-newsletter" {
+  metadata {
+    name = "cyber-newsletter"
+  }
+}
